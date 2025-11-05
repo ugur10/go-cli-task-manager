@@ -11,8 +11,11 @@ func setupTestDB(t *testing.T) func() {
 	tempDir := t.TempDir()
 
 	// Set up environment to use test database
+	// Handle both Unix/Linux/macOS (HOME) and Windows (USERPROFILE)
 	oldHomeDir := os.Getenv("HOME")
+	oldUserProfile := os.Getenv("USERPROFILE")
 	os.Setenv("HOME", tempDir)
+	os.Setenv("USERPROFILE", tempDir)
 
 	// Initialize database
 	if err := Init(); err != nil {
@@ -23,6 +26,7 @@ func setupTestDB(t *testing.T) func() {
 	return func() {
 		Close()
 		os.Setenv("HOME", oldHomeDir)
+		os.Setenv("USERPROFILE", oldUserProfile)
 	}
 }
 
@@ -77,9 +81,15 @@ func TestGetAllTasks(t *testing.T) {
 	defer cleanup()
 
 	// Add some test tasks
-	AddTask("Task 1", "Description 1")
-	AddTask("Task 2", "Description 2")
-	AddTask("Task 3", "")
+	if _, err := AddTask("Task 1", "Description 1"); err != nil {
+		t.Fatalf("Failed to add test task 1: %v", err)
+	}
+	if _, err := AddTask("Task 2", "Description 2"); err != nil {
+		t.Fatalf("Failed to add test task 2: %v", err)
+	}
+	if _, err := AddTask("Task 3", ""); err != nil {
+		t.Fatalf("Failed to add test task 3: %v", err)
+	}
 
 	tasks, err := GetAllTasks()
 	if err != nil {
